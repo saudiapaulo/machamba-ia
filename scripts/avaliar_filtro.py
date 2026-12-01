@@ -98,6 +98,111 @@ def pct(x: float) -> str:
     return f"{100 * x:5.1f}%"
 
 
+# ---------------------------------------------------------------- modo "comparar"
+
+GROUP_NAMES = [("ccmt_maize", "milho (CCMT)"), ("ccmt_tomato", "tomate (CCMT)"), ("ccmt_cashew", "caju (CCMT)"),
+               ("ccmt_cassava", "mandioca (CCMT)"), ("manga_", "mangueira"), ("feijao_", "feijão"),
+               ("batata_doce_", "batata-doce"), ("outros_", "não plantas")]
+
+
+def group_name(path: Path, accept_side: bool) -> str:
+    """Nome do grupo de uma foto de avaliação, pelo prefixo do nome do ficheiro."""
+    for prefix, name in GROUP_NAMES:
+        if path.name.startswith(prefix):
+            return name
+    return "fotos do autor" if accept_side else "outras (rejeitar)"
+
+
+def save_failure_grid(items: list[tuple[Path, str, float]], title: str, out: Path, max_items: int = 64) -> None:
+    """Grelha de miniaturas com as fotos que falham (tipo de erro + pontuação + nome)."""
+    from PIL import Image, ImageDraw
+
+    tile, label_h, cols = 160, 34, 8
+    items = items[:max_items]
+    rows = max(1, -(-len(items) // cols))
+    sheet = Image.new("RGB", (cols * tile, 30 + rows * (tile + label_h)), "white")
+    draw = ImageDraw.Draw(sheet)
+    draw.text((8, 8), title, fill="black")
+    for i, (path, kind, score) in enumerate(items):
+        x, y = (i % cols) * tile, 30 + (i // cols) * (tile + label_h)
+        with Image.open(path) as img:
+            thumb = img.convert("RGB")
+            thumb.thumbnail((tile - 6, tile - 6))
+        sheet.paste(thumb, (x + 3, y + 3))
+        color = "red" if kind == "FA" else "darkorange"
+        draw.text((x + 3, y + tile), f"{kind} {score:.2f}", fill=color)
+        draw.text((x + 3, y + tile + 14), path.name[:24], fill="black")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, quality=90)
+
+
+def compare(settings, base_dir: Path) -> None:
+    """Tabela por grupo: prompts vs cada probe existente, incluindo os grupos externos de 'aceitar'."""
+    import torch
+
+    from app.vision.clip_filter import ClipImageEncoder, LinearProbe, prompt_score
+    from app.vision.clip_prompts import ACCEPT_PROMPTS, REJECT_PROMPTS
+    from scripts.treinar_probe import REPORT_DIR, embed_paths
+
+    items: list[tuple[Path, bool, str]] = []  # (foto, é para aceitar?, grupo)
+    for p in list_images(base_dir / "data" / "filtro" / "aceitar"):
+        items.append((p, True, group_name(p, True)))
+    external = base_dir / "data" / "filtro_externo" / "aceitar"
+    if external.is_dir():
+        for sub in sorted(d for d in external.iterdir() if d.is_dir()):
+            items += [(p, True, f"ext: {sub.name}") for p in list_images(sub)]
+    for p in list_images(base_dir / "data" / "filtro" / "rejeitar"):
+        items.append((p, False, group_name(p, False)))
+
+    print(f"A carregar o CLIP {settings.clip_model} / {settings.clip_pretrained}...")
+    encoder = ClipImageEncoder(settings.clip_model, settings.clip_pretrained, settings.clip_cache_dir,
+                               ACCEPT_PROMPTS + REJECT_PROMPTS)
+    print(f"A calcular os vectores de {len(items)} fotos (com cache)...")
+    X = embed_paths([p for p, _, _ in items], encoder)
+
+    methods: list[tuple[str, list[float], float]] = []
+    prompt_scores = [prompt_score(x, encoder.text_features, encoder.logit_scale, len(ACCEPT_PROMPTS)) for x in X]
+    methods.append((f"prompts ≥{settings.clip_min_score:g}", prompt_scores, settings.clip_min_score))
+    for file_name in ["clip_probe.pt", "clip_probe_sem_manga.pt"]:
+        path = base_dir / "models" / file_name
+        if path.exists():
+            probe = LinearProbe.load(path)
+            thr = float(probe.metadata["threshold"])
+            methods.append((f"{path.stem} ≥{thr:g}", [probe.score_features(x) for x in X], thr))
+
+    groups = list(dict.fromkeys(g for _, _, g in items))
+    print(f"\nQuantas fotos PASSAM o filtro (em 'aceitar' queremos todas; em 'rejeitar', nenhuma):\n")
+    header = f"{'grupo':26s} {'lado':9s} {'n':>4} | " + " | ".join(f"{m[0]:>26s}" for m in methods)
+    print(header)
+    print("-" * len(header))
+    for group in groups:
+        idx = [i for i, (_, _, g) in enumerate(items) if g == group]
+        side = "aceitar" if items[idx[0]][1] else "REJEITAR"
+        cells = []
+        for _, scores, thr in methods:
+            n_pass = sum(scores[i] >= thr for i in idx)
+            cells.append(f"{n_pass:3d}/{len(idx):<3d} ({100 * n_pass / len(idx):5.1f}%)".rjust(26))
+        print(f"{group:26s} {side:9s} {len(idx):4d} | " + " | ".join(cells))
+
+    print("\nResumo:")
+    core_accept = [i for i, (p, a, g) in enumerate(items) if a and not g.startswith("ext:")]
+    ext_accept = [i for i, (p, a, g) in enumerate(items) if a and g.startswith("ext:")]
+    reject = [i for i, (p, a, g) in enumerate(items) if not a]
+    for name, scores, thr in methods:
+        fa = sum(scores[i] >= thr for i in reject)
+        fr = sum(scores[i] < thr for i in core_accept)
+        fr_ext = sum(scores[i] < thr for i in ext_accept)
+        print(f"  {name:26s} falsos aceites {fa}/{len(reject)} ({100 * fa / len(reject):.1f}%) | "
+              f"falsos rejeitados CCMT/autor {fr}/{len(core_accept)} ({100 * fr / len(core_accept):.1f}%)"
+              + (f" | externos {fr_ext}/{len(ext_accept)} ({100 * fr_ext / len(ext_accept):.1f}%)" if ext_accept else ""))
+        failures = sorted([(items[i][0], "FA", scores[i]) for i in reject if scores[i] >= thr], key=lambda t: -t[2])
+        failures += sorted([(items[i][0], "FR", scores[i]) for i in core_accept + ext_accept if scores[i] < thr],
+                           key=lambda t: t[2])
+        out = REPORT_DIR / f"falhas_{name.split()[0]}.jpg"
+        save_failure_grid(failures, f"{name}: FA = falso aceite (vermelho), FR = falso rejeitado (laranja)", out)
+        print(f"     grelha das falhas: {out}")
+
+
 def main() -> None:
     from app.config import BASE_DIR, get_settings
     from app.vision.clip_filter import OpenClipScorer
@@ -111,7 +216,13 @@ def main() -> None:
     parser.add_argument("--pretrained", default=settings.clip_pretrained)
     parser.add_argument("--max-falsos-aceites", type=float, default=0.05,
                         help="taxa máxima de falsos aceites aceitável (por omissão 0.05 = 5%%)")
+    parser.add_argument("--modo", choices=["prompts", "comparar"], default="prompts",
+                        help="'comparar': tabela por grupo, prompts vs probes, com grelhas das falhas")
     args = parser.parse_args()
+
+    if args.modo == "comparar":
+        compare(settings, BASE_DIR)
+        return
 
     for folder in (args.aceitar, args.rejeitar):
         if not folder.is_dir() or not list_images(folder):

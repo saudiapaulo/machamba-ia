@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -40,13 +41,18 @@ class Settings(BaseSettings):
     clip_enabled: bool = True
     clip_model: str = "ViT-B-32"
     clip_pretrained: str = "datacomp_xl_s13b_b90k"  # pesos da LAION, licença MIT
-    clip_min_score: float = 0.50  # provisório: afinar com scripts/avaliar_filtro.py
+    clip_min_score: float = 0.50  # limite do modo "prompts"
     clip_cache_dir: Path = BASE_DIR / "models" / "clip"
+    # Modo do filtro: "prompts" (frases) ou "probe" (regressão logística treinada).
+    # No modo "probe", se o ficheiro faltar ou falhar, tudo vai para o técnico.
+    clip_filter_mode: Literal["prompts", "probe"] = "prompts"
+    clip_probe_path: Path = BASE_DIR / "models" / "clip_probe.pt"
+    clip_probe_min_score: float = 0.50  # limite do modo "probe" (ver o relatório de treino)
 
     # --- RAG ---
     rag_min_similarity: float = 0.80
 
-    @field_validator("model_path", "labels_path", "clip_cache_dir")
+    @field_validator("model_path", "labels_path", "clip_cache_dir", "clip_probe_path")
     @classmethod
     def resolve_path(cls, value: Path) -> Path:
         """Caminhos relativos no .env são relativos à pasta do projecto."""
@@ -62,6 +68,8 @@ class Settings(BaseSettings):
             )
         if not 0.0 <= self.clip_min_score <= 1.0:
             raise ValueError("CLIP_MIN_SCORE tem de estar entre 0 e 1.")
+        if not 0.0 <= self.clip_probe_min_score <= 1.0:
+            raise ValueError("CLIP_PROBE_MIN_SCORE tem de estar entre 0 e 1.")
         if not 0.0 <= self.rag_min_similarity <= 1.0:
             raise ValueError("RAG_MIN_SIMILARITY tem de estar entre 0 e 1.")
         return self

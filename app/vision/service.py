@@ -11,7 +11,7 @@ from PIL import Image
 
 from app.config import Settings
 from app.vision import messages
-from app.vision.clip_filter import OpenClipScorer
+from app.vision.clip_filter import ClipImageEncoder, LinearProbe, OpenClipScorer, ProbeScorer
 from app.vision.clip_prompts import ACCEPT_PROMPTS, REJECT_PROMPTS
 from app.vision.gate import (ClipGate, CombinedGate, CropGate, GateCheck, GateResult,
                              ModelConfidenceGate, UnavailableGate)
@@ -124,14 +124,32 @@ def build_gate(settings: Settings) -> CropGate:
         logger.warning("Filtro CLIP desligado (CLIP_ENABLED=false): todos os diagnósticos vão para o técnico.")
         return CombinedGate([UnavailableGate("CLIP_ENABLED=false"), model_gate])
     try:
-        scorer = OpenClipScorer(settings.clip_model, settings.clip_pretrained, settings.clip_cache_dir,
-                                ACCEPT_PROMPTS, REJECT_PROMPTS)
+        if settings.clip_filter_mode == "probe":
+            scorer, min_score = _load_probe_scorer(settings), settings.clip_probe_min_score
+        else:
+            scorer = OpenClipScorer(settings.clip_model, settings.clip_pretrained, settings.clip_cache_dir,
+                                    ACCEPT_PROMPTS, REJECT_PROMPTS)
+            min_score = settings.clip_min_score
     except Exception as error:
-        logger.exception("O filtro CLIP não carregou: todos os diagnósticos vão para o técnico.")
-        return CombinedGate([UnavailableGate(f"CLIP não carregou: {type(error).__name__}"), model_gate])
-    logger.info("Filtro CLIP carregado: %s / %s", settings.clip_model, settings.clip_pretrained)
-    label = f"clip ({settings.clip_model}, limite {settings.clip_min_score:g})"
-    return CombinedGate([ClipGate(scorer, settings.clip_min_score, label), model_gate])
+        logger.exception("O filtro CLIP (%s) não carregou: todos os diagnósticos vão para o técnico.",
+                         settings.clip_filter_mode)
+        reason = f"CLIP/{settings.clip_filter_mode} não carregou: {type(error).__name__}"
+        return CombinedGate([UnavailableGate(reason), model_gate])
+    logger.info("Filtro CLIP carregado: %s / %s, modo %s", settings.clip_model, settings.clip_pretrained,
+                settings.clip_filter_mode)
+    label = f"clip-{settings.clip_filter_mode} ({settings.clip_model}, limite {min_score:g})"
+    return CombinedGate([ClipGate(scorer, min_score, label), model_gate])
+
+
+def _load_probe_scorer(settings: Settings) -> ProbeScorer:
+    """Modo 'probe': lê o ficheiro e confirma que foi treinado com o mesmo CLIP."""
+    probe = LinearProbe.load(settings.clip_probe_path)  # falha se faltar ou estiver estragado
+    trained_with = (probe.metadata.get("clip_model"), probe.metadata.get("clip_pretrained"))
+    if trained_with != (settings.clip_model, settings.clip_pretrained):
+        raise ValueError(f"O probe foi treinado com {trained_with}, mas o CLIP configurado é "
+                         f"{(settings.clip_model, settings.clip_pretrained)}")
+    encoder = ClipImageEncoder(settings.clip_model, settings.clip_pretrained, settings.clip_cache_dir)
+    return ProbeScorer(encoder, probe)
 
 
 def load_vision_service(settings: Settings) -> VisionService:

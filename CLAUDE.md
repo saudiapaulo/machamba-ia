@@ -90,6 +90,13 @@ Crop Pest and Disease Detection (Gana): https://data.mendeley.com/datasets/bwh3z
 - **Futuro:** classe "outra coisa" (filtro de entrada, opção C) treinada com as fotos que o técnico marcar como não suportadas. Basta uma nova implementação de `CropGate` em `app/vision/gate.py`.
 - **Validação:** os nomes das doenças em português (`app/vision/messages.py`) têm de ser validados por um extensionista.
 
+## Limitações conhecidas e lições
+- **Filtro CLIP (prompts, `CLIP_MIN_SCORE=0.50`):** rejeita bem fotos que não são plantas (0/27), mas deixa passar ~30% de folhas de outras culturas (feijão, mangueira, batata-doce).
+- **Linear probe testado e rejeitado:** no teste "deixar um dataset de fora" aceitou 100% da mangueira e do feijão nunca vistos. Aprendeu o estilo do dataset (fundo, câmara), não a espécie. Fica em `prompts`.
+- **A opção C tem o mesmo risco.** Qualquer filtro novo tem de ser avaliado com datasets deixados de fora e com fotos externas (`python scripts/avaliar_filtro.py --modo comparar`).
+- **Mitigação actual:** perguntar a cultura ao agricultor (Fase 4), técnico nos casos incertos, e usar as fotos corrigidas pelo técnico como futuro dataset moçambicano.
+- **Licença:** a MangoLeafBD é CC BY-NC; os `.pt` treinados com ela (ex.: `models/clip_probe.pt`) não podem ter uso comercial.
+
 ## Estado actual
 (Actualiza esta secção no fim de cada fase.)
 - [x] Fase 0 — Estrutura do projecto
@@ -109,6 +116,9 @@ Crop Pest and Disease Detection (Gana): https://data.mendeley.com/datasets/bwh3z
     - Teste rápido: imagens sintéticas todas rejeitadas (pontuação ≤ 0.13); em 66 fotos reais do CCMT, 13 ficaram abaixo de 0.50, sobretudo confundidas com "folha de mangueira" e "folha de batata-doce".
     - Se o CLIP falhar ou estiver desligado → nível `nao_verificado` (tudo para o técnico); `/health` mostra `degradado`.
     - ⚠️ `CLIP_MIN_SCORE=0.50` é provisório: afinar com `scripts/avaliar_filtro.py` e fotos em `data/filtro/` (regra: falsos aceites ≤ 5%).
+  - **Linear probe (experimental, NÃO activo):** `CLIP_FILTER_MODE=probe` usa `models/clip_probe.pt` (treinado com `scripts/treinar_probe.py`). Por omissão o modo é `prompts`.
+    - ⚠️ **Licença:** `models/clip_probe.pt` foi treinado com fotos da MangoLeafBD (**CC BY-NC 3.0**) e herda a restrição **não comercial**. `models/clip_probe_sem_manga.pt` não usa essas fotos.
+    - `data/filtro/` e `data/filtro_externo/` são só para avaliação; o treino usa `data/probe_treino/` (nunca as mesmas fotos).
 - [ ] Fase 3 — RAG
 - [ ] Fase 4 — Bot do Telegram
 - [ ] Fase 5 — Painel do técnico

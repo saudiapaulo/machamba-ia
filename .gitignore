@@ -36,3 +36,8 @@ Thumbs.db
 # --- Fotos para avaliar o filtro de entrada (scripts/avaliar_filtro.py) ---
 data/filtro/
 /filtro/
+
+# --- Linear probe: fotos de treino, testes externos e relatórios (scripts/treinar_probe.py) ---
+data/filtro_externo/
+data/probe_treino/
+data/relatorios_filtro/
