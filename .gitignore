@@ -35,3 +35,4 @@ Thumbs.db
 
 # --- Fotos para avaliar o filtro de entrada (scripts/avaliar_filtro.py) ---
 data/filtro/
+/filtro/
