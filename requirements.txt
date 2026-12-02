@@ -22,11 +22,11 @@ pillow==13.0.0
 python-multipart==0.0.34  # para receber ficheiros (fotos) no FastAPI
 open_clip_torch==4.2.2    # filtro de entrada CLIP (pesos ViT-B-32 da LAION, licença MIT)
 
-# --- Fase 3: RAG e LLM ---
-# anthropic
-# sentence-transformers
-# chromadb
-# pymupdf
+# --- Fase 3: RAG e LLM (tudo gratuito; o LLM é opcional) ---
+pymupdf==2.2                  # ler o texto dos PDFs
+chromadb==1.5.9               # base vectorial em disco
+sentence-transformers==6.3.0  # embeddings multilingual-e5-small (corre localmente)
+anthropic==2.16.0             # só usado com LLM_PROVIDER=claude
 
 # --- Fase 4: base de dados e bot do Telegram ---
 # sqlalchemy

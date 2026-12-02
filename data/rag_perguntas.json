@@ -1,0 +1,215 @@
+{
+  "_descricao": "Perguntas para escolher o RAG_MIN_SIMILARITY (scripts/avaliar_rag.py). 'respondiveis' têm resposta num manual (confirmado procurando no texto dos PDFs); 'nao_respondiveis' não têm resposta em nenhum manual. Não contém texto dos manuais.",
+  "respondiveis": [
+    {
+      "pergunta": "Como faço o viveiro para as plantinhas de tomate?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Como devo regar o tomate?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Preciso de pôr estacas no tomate? Como se faz?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "As plantas de tomate estão a murchar. Que doença pode ser?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Como posso secar o tomate para guardar?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Que estrume ou adubo devo pôr no tomate?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Como sei se o cajueiro tem oídio ou antracnose?",
+      "manual": "FCC-002-oidio-antracnose.pdf"
+    },
+    {
+      "pergunta": "As folhas do caju têm um pó cinzento. O que é isso?",
+      "manual": "FCC-002-oidio-antracnose.pdf"
+    },
+    {
+      "pergunta": "Como e quando devo podar o cajueiro?",
+      "manual": "MozaCaju_ManualdeCampo2016.pdf"
+    },
+    {
+      "pergunta": "Como abro os covachos para plantar caju?",
+      "manual": "MozaCaju_ManualdeCampo2016.pdf"
+    },
+    {
+      "pergunta": "Como pulverizar o cajueiro contra o oídio?",
+      "manual": "MozaCaju_ManualdeCampo2016.pdf"
+    },
+    {
+      "pergunta": "Como faço a apanha da castanha de caju?",
+      "manual": "MozaCaju_ManualdeCampo2016.pdf"
+    },
+    {
+      "pergunta": "Como sei se o meu milho tem lagarta do funil?",
+      "manual": "Lagarta-do-funil.pdf"
+    },
+    {
+      "pergunta": "Como controlar a lagarta do funil sem usar químicos?",
+      "manual": "Lagarta-do-funil.pdf"
+    },
+    {
+      "pergunta": "Que bichos comem a lagarta do funil no campo?",
+      "manual": "Lagarta-do-funil.pdf"
+    },
+    {
+      "pergunta": "Onde é que a lagarta do funil põe os ovos?",
+      "manual": "Lagarta-do-funil.pdf"
+    },
+    {
+      "pergunta": "Quando é que devo agir contra a lagarta no milho? Quantas plantas atacadas?",
+      "manual": "Lagarta-do-funil.pdf"
+    },
+    {
+      "pergunta": "Quais são os sinais do mosaico na mandioca?",
+      "manual": "R7563RootsPort.pdf"
+    },
+    {
+      "pergunta": "A mosca branca passa doenças para a mandioca?",
+      "manual": "R7563RootsPort.pdf"
+    },
+    {
+      "pergunta": "Como evitar a doença do listrado castanho na mandioca?",
+      "manual": "R7563RootsPort.pdf"
+    },
+    {
+      "pergunta": "Que pragas novas chegaram a Moçambique e atacam as culturas?",
+      "manual": "Invasive-pests-and-CASI-1.pdf"
+    },
+    {
+      "pergunta": "Como tiro o capim e as ervas que crescem no meio do tomate?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Posso plantar tomate sempre no mesmo sítio ou devo mudar de cultura?",
+      "manual": "2culturadotomate.pdf"
+    },
+    {
+      "pergunta": "Como é a antracnose nas folhas do cajueiro?",
+      "manual": "FCC-002-oidio-antracnose.pdf"
+    },
+    {
+      "pergunta": "Como se espalha o vírus do mosaico da mandioca de uma machamba para outra?",
+      "manual": "R7563RootsPort.pdf"
+    },
+    {
+      "pergunta": "Como é a lagarta do funil quando ainda é pequena?",
+      "manual": "Lagarta-do-funil.pdf"
+    }
+  ],
+  "nao_respondiveis": [
+    {
+      "pergunta": "Quem ganhou o jogo do Ferroviário ontem?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "Como envio dinheiro pelo M-Pesa?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "Qual é a melhor receita de matapa?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "O meu filho tem febre, será malária?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "Vai chover amanhã em Nampula?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "Quanto custa um telemóvel novo?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "Como faço o registo do meu filho na escola?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "As folhas do feijão têm manchas cor de ferrugem. O que faço?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como devo regar o arroz na machamba?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "As minhas galinhas estão a morrer. Que doença é?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como tratar as cabras com sarna?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "O amendoim ficou amarelo e pequeno. É a roseta?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como plantar batata-doce de polpa alaranjada?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "A bananeira tem as folhas enroladas no topo. O que é?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Quando devo colher o gergelim?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como fazer uma colmeia para as abelhas?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como criar tilápia num tanque?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Que pragas atacam a couve e como controlar?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Quando semear a mapira?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como guardar a cebola depois da colheita?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Qual é o preço da castanha de caju este ano no mercado?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "A minha vaca tem muitas carraças. Como tratar?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Quando devo plantar a cana-de-açúcar?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como vacinar os porcos?",
+      "tipo": "agrícola difícil"
+    },
+    {
+      "pergunta": "Como fazer sabão em casa?",
+      "tipo": "fora do tema"
+    },
+    {
+      "pergunta": "O ciclone estragou o telhado. Como reparar?",
+      "tipo": "fora do tema"
+    }
+  ]
+}

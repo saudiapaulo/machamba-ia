@@ -96,6 +96,9 @@ Crop Pest and Disease Detection (Gana): https://data.mendeley.com/datasets/bwh3z
 - **A opção C tem o mesmo risco.** Qualquer filtro novo tem de ser avaliado com datasets deixados de fora e com fotos externas (`python scripts/avaliar_filtro.py --modo comparar`).
 - **Mitigação actual:** perguntar a cultura ao agricultor (Fase 4), técnico nos casos incertos, e usar as fotos corrigidas pelo técnico como futuro dataset moçambicano.
 - **Licença:** a MangoLeafBD é CC BY-NC; os `.pt` treinados com ela (ex.: `models/clip_probe.pt`) não podem ter uso comercial.
+- **RAG — semelhanças apertadas:** o `multilingual-e5-small` dá semelhanças entre ~0.79 e 0.92 a tudo (até "o meu filho tem febre" fica com 0.857). O limite sozinho não separa perguntas com e sem resposta, por isso usamos **limite (0.87) + regra das palavras importantes** (`app/rag/keywords.py`).
+- **RAG — custo:** ~27% das perguntas com resposta vão para o técnico. Um reranker local fica para depois, só se o técnico ficar sobrecarregado (atenção à RAM na Fase 7).
+- **RAG — critério de títulos:** pedaços com < 25 palavras e sem frase completa são descartados; isto também descarta 2 conselhos curtos do MozaCaju (p38 "Apanhar do chão e não colher da árvore", p41 armazenamento).
 
 ## Estado actual
 (Actualiza esta secção no fim de cada fase.)
@@ -119,7 +122,11 @@ Crop Pest and Disease Detection (Gana): https://data.mendeley.com/datasets/bwh3z
   - **Linear probe (experimental, NÃO activo):** `CLIP_FILTER_MODE=probe` usa `models/clip_probe.pt` (treinado com `scripts/treinar_probe.py`). Por omissão o modo é `prompts`.
     - ⚠️ **Licença:** `models/clip_probe.pt` foi treinado com fotos da MangoLeafBD (**CC BY-NC 3.0**) e herda a restrição **não comercial**. `models/clip_probe_sem_manga.pt` não usa essas fotos.
     - `data/filtro/` e `data/filtro_externo/` são só para avaliação; o treino usa `data/probe_treino/` (nunca as mesmas fotos).
-- [ ] Fase 3 — RAG
+- [x] Fase 3 — RAG (gratuito, sem LLM por omissão)
+  - 6 manuais (`data/manuais/FONTES.md`; PDFs fora do Git) → 728 chunks em ChromaDB, embeddings `intfloat/multilingual-e5-small` locais; 15 pedaços só de título descartados.
+  - `POST /ask`: modo extractivo por omissão (2–3 frases mais relevantes de cada excerto, com a fonte); `openai_compat` (Groq/OpenRouter) e `claude` opcionais, com o mesmo prompt anti-invenção, um só pedido e recurso ao extractivo em qualquer erro ou resposta sem citação.
+  - Excertos em português primeiro (o manual CASI está em inglês); aviso de segurança quando a pergunta ou os excertos falam de pesticidas/doses.
+  - `scripts/avaliar_rag.py` (26+26 perguntas): `RAG_MIN_SIMILARITY=0.87` + `RAG_REQUIRE_KEYWORD=true` → 0/26 perguntas sem resposta passam; 7/26 com resposta vão para o técnico; manual certo nos 3 primeiros em 25/26.
 - [ ] Fase 4 — Bot do Telegram
 - [ ] Fase 5 — Painel do técnico
 - [ ] Fase 6 — Alertas meteorológicos

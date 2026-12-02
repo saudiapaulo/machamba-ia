@@ -41,3 +41,6 @@ data/filtro/
 data/filtro_externo/
 data/probe_treino/
 data/relatorios_filtro/
+
+# --- Manuais em PDF (direitos de autor): só o FONTES.md vai para o Git ---
+data/manuais/*.pdf

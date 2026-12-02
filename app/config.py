@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Pasta raiz do projecto (machamba-ia/), para os caminhos não dependerem
@@ -49,10 +49,35 @@ class Settings(BaseSettings):
     clip_probe_path: Path = BASE_DIR / "models" / "clip_probe.pt"
     clip_probe_min_score: float = 0.50  # limite do modo "probe" (ver o relatório de treino)
 
-    # --- RAG ---
-    rag_min_similarity: float = 0.80
+    # --- RAG (perguntas sobre os manuais) ---
+    # Medido com scripts/avaliar_rag.py (26+26 perguntas): com a regra das palavras ligada, 0.87 deixa
+    # passar 0/26 perguntas sem resposta; ~27% das perguntas com resposta vão para o técnico.
+    rag_min_similarity: float = 0.87
+    rag_top_k: int = 5
+    # Segunda verificação: exigir que uma palavra importante da pergunta apareça no excerto
+    rag_require_keyword: bool = True
+    rag_chunk_words: int = 200
+    rag_chunk_overlap_words: int = 40
+    manuals_dir: Path = BASE_DIR / "data" / "manuais"
+    chroma_dir: Path = BASE_DIR / "data" / "chroma"
+    rag_collection: str = "manuais"
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_cache_dir: Path = BASE_DIR / "models" / "embeddings"
 
-    @field_validator("model_path", "labels_path", "clip_cache_dir", "clip_probe_path")
+    # --- Modelo de linguagem (opcional: por omissão NÃO é usado nenhum) ---
+    # extractivo = mostra excertos dos manuais (gratuito, sem rede)
+    # openai_compat = Groq, OpenRouter, ... (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL)
+    # claude = API do Claude (ANTHROPIC_API_KEY, CLAUDE_MODEL)
+    llm_provider: Literal["extractivo", "openai_compat", "claude"] = "extractivo"
+    llm_base_url: str = ""
+    llm_api_key: SecretStr | None = None
+    llm_model: str = ""
+    llm_timeout_seconds: float = 20.0
+    anthropic_api_key: SecretStr | None = None
+    claude_model: str = "claude-opus-5-5"
+
+    @field_validator("model_path", "labels_path", "clip_cache_dir", "clip_probe_path", "manuals_dir",
+                     "chroma_dir", "embedding_cache_dir")
     @classmethod
     def resolve_path(cls, value: Path) -> Path:
         """Caminhos relativos no .env são relativos à pasta do projecto."""
